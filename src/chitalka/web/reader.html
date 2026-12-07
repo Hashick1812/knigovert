@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Читалка</title>
+<link rel="stylesheet" href="/static/reader.css">
+</head>
+<body class="theme-light">
+<header id="bar">
+  <button id="btn-toc" class="bar-btn" title="Оглавление (T)" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    <span>Оглавление</span>
+  </button>
+  <div id="bar-title"></div>
+  <button id="btn-open" class="bar-btn" title="Открыть книгу (Ctrl+O)">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/></svg>
+    <span>Открыть</span>
+  </button>
+  <button id="btn-settings" class="bar-btn" title="Шрифт и цвет" hidden>
+    <span class="aa">Аа</span>
+  </button>
+</header>
+
+<aside id="toc" class="panel" hidden>
+  <div class="panel-head">Оглавление</div>
+  <nav id="toc-list"></nav>
+</aside>
+
+<div id="settings" class="popover" hidden>
+  <div class="row">
+    <span class="label">Размер</span>
+    <button data-act="size-" title="Меньше (Ctrl −)">А−</button>
+    <span id="size-value">20</span>
+    <button data-act="size+" title="Больше (Ctrl +)">А+</button>
+  </div>
+  <div class="row">
+    <span class="label">Шрифт</span>
+    <button data-font="serif" class="font-serif">С засечками</button>
+    <button data-font="sans" class="font-sans">Без засечек</button>
+  </div>
+  <div class="row">
+    <span class="label">Фон</span>
+    <button data-theme="light" class="swatch swatch-light" title="Светлый"></button>
+    <button data-theme="sepia" class="swatch swatch-sepia" title="Бумага"></button>
+    <button data-theme="dark" class="swatch swatch-dark" title="Тёмный"></button>
+  </div>
+  <div class="row">
+    <span class="label">Ширина</span>
+    <button data-width="32">Узко</button>
+    <button data-width="40">Средне</button>
+    <button data-width="52">Широко</button>
+  </div>
+  <div class="row">
+    <span class="label">Строки</span>
+    <button data-spacing="1.35">Плотно</button>
+    <button data-spacing="1.55">Обычно</button>
+    <button data-spacing="1.8">Свободно</button>
+  </div>
+</div>
+
+<main id="scroller" tabindex="-1">
+  <article id="book" hidden></article>
+  <section id="home" hidden>
+    <h1>Читалка</h1>
+    <p class="hint">Книги FB2 открываются здесь сами: по двойному щелчку и сразу после скачивания.</p>
+    <p id="error" class="error" hidden></p>
+    <div id="setup" class="setup" hidden>
+      <p>Чтобы книги открывались здесь по двойному щелчку и сразу после скачивания, нажмите один раз:</p>
+      <button id="setup-btn" class="primary">Открывать FB2 Читалкой</button>
+      <p id="setup-result" class="hint" hidden></p>
+    </div>
+    <button id="home-open" class="primary">Открыть книгу</button>
+    <h2 id="recent-head" hidden>Недавние</h2>
+    <ul id="recent"></ul>
+  </section>
+  <div id="loading">Открываю книгу…</div>
+</main>
+
+<footer id="status" hidden>
+  <span id="status-chapter"></span>
+  <span id="status-percent"></span>
+</footer>
+
+<div id="note-pop" hidden></div>
+
+<script src="/static/reader.js"></script>
+</body>
+</html>
