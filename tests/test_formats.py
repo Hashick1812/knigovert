@@ -425,3 +425,21 @@ def test_unique_path_never_overwrites(tmp_path):
     (tmp_path / "a (1).pdf").write_text("x")
     assert unique_path(tmp_path, "a", ".pdf").name == "a (2).pdf"
     assert unique_path(tmp_path, "b", ".pdf").name == "b.pdf"
+
+
+def test_docx_keeps_long_annotation_and_title(tmp_path):
+    """Word хранит свойства документа не длиннее 255 символов: длинная аннотация раньше роняла запись."""
+    from knigovert.formats import word
+    from knigovert.model import block_text
+
+    book = sample_book()
+    book.meta.annotation = ("Очень длинная аннотация к книге, в которой много подробностей о сюжете. " * 9).strip()
+    book.meta.annotation += "\nВторой абзац аннотации тоже должен сохраниться."
+    book.meta.title = "Название " * 40
+    book.meta.authors = ["Автор Книги"]  # строка автора стоит на титуле перед аннотацией
+    path = tmp_path / "длинная.docx"
+    word.write(book, path)
+    again = word.read(path)
+    assert again.meta.annotation == book.meta.annotation
+    assert not any("Очень длинная аннотация" in block_text(block) for chapter in again.chapters for block in chapter.blocks)
+    assert len(again.meta.title) <= 255

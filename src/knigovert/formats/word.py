@@ -300,6 +300,9 @@ def read(path: Path, progress=None) -> Book:
         _compact(line) for line in book.meta.annotation.splitlines()
     }
     front_lines.discard("")
+    # Длинную аннотацию в свойствах документа пришлось обрезать: целиком она на титульной странице.
+    cut_prefix = _compact(book.meta.annotation[:-1]) if book.meta.annotation.endswith(CORE_CUT) else ""
+    annotation_lines: list[str] = []
     in_toc = False
 
     for position, element in enumerate(elements):
@@ -337,6 +340,16 @@ def read(path: Path, progress=None) -> Book:
             continue
         if style_name.strip().lower() in ("subtitle", "подзаголовок") and text and not blocks:
             continue
+        if (
+            cut_prefix and text.strip() and all(isinstance(item, ImageBlock) for item in blocks)
+            and _compact(text) not in TOC_TITLES and reader.paragraph_level(element, style) is None
+        ):
+            candidate = _compact("\n".join(annotation_lines + [text.strip()]))
+            if candidate.startswith(cut_prefix) or cut_prefix.startswith(candidate):
+                annotation_lines.append(text.strip())
+                continue
+            if annotation_lines:  # аннотация кончилась; строки до неё (автор и т. п.) её не прерывают
+                cut_prefix = ""
         # Автор и аннотация на титульной странице уже есть в описании книги.
         if text.strip() and _compact(text) in front_lines and all(isinstance(item, ImageBlock) for item in blocks):
             continue
@@ -387,6 +400,8 @@ def read(path: Path, progress=None) -> Book:
             numbered.append((len(blocks), text))
         blocks.append(Para(runs, kind, align))
 
+    if annotation_lines and _compact("\n".join(annotation_lines)).startswith(_compact(book.meta.annotation[:-1])):
+        book.meta.annotation = "\n".join(annotation_lines)
     if not titles:
         titles = find_chapter_titles(blocks)
     if not titles and len(numbered) >= 2:
@@ -408,6 +423,22 @@ def read(path: Path, progress=None) -> Book:
     _lift_single_top(book)
     book.meta.title = book.meta.title or path.stem
     return book
+
+
+CORE_LIMIT = 255  # Word хранит название, автора и описание не длиннее 255 символов
+CORE_CUT = "…"
+
+
+def _core_text(text: str) -> str:
+    """Укорачивает свойство документа до предела Word, обрезая по слову и ставя многоточие."""
+    text = text or ""
+    if len(text) <= CORE_LIMIT:
+        return text
+    cut = text[: CORE_LIMIT - 1]
+    space = cut.rfind(" ")
+    if space > CORE_LIMIT // 2:
+        cut = cut[:space]
+    return cut.rstrip(" ,.;:—–-") + CORE_CUT
 
 
 def _compact(text: str) -> str:
@@ -763,9 +794,10 @@ def write(source: Book, path: Path, options: Optional[dict] = None, progress=Non
     section.top_margin = section.bottom_margin = Cm(2.2)
 
     props = document.core_properties
-    props.title = book_title(book)
-    props.author = ", ".join(book.meta.authors)
-    props.comments = book.meta.annotation
+    props.title = _core_text(book_title(book))
+    props.author = _core_text(", ".join(book.meta.authors))
+    # Полная аннотация всё равно попадает на титульную страницу ниже.
+    props.comments = _core_text(book.meta.annotation)
     props.language = (book.meta.lang or "ru")[:2]
 
     writer = _Writer(document, book)
